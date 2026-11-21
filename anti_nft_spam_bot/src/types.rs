@@ -269,6 +269,8 @@ pub enum MessageDeleteReason {
     OfAlbumWithSpamMessage,
     /// Contains a sticker from a marked sticker pack.
     ContainsSpamSticker,
+    /// Contains an external reply to a message link to which is deemed to be spam.
+    ContainsSpamExternalReply,
 }
 
 impl MessageDeleteReason {
@@ -286,6 +288,7 @@ impl MessageDeleteReason {
             Self::ContainsSpamLink => Some("containing a spam link"),
             Self::OfAlbumWithSpamMessage => None,
             Self::ContainsSpamSticker => Some("containing a spam sticker"),
+            Self::ContainsSpamExternalReply => Some("that is a spam external reply"),
         }
     }
 }
@@ -317,8 +320,8 @@ pub enum LinkType {
     Button,
     /// A link derived from a sticker, linking to its pack.
     StickerPack,
-    ///// A link derived from an external reply, linking to the message that was replied to.
-    //ExternalReply,
+    /// A link derived from an external reply, linking to the message that was replied to.
+    ExternalReply,
 }
 
 impl From<LinkType> for MessageDeleteReason {
@@ -326,7 +329,7 @@ impl From<LinkType> for MessageDeleteReason {
         match value {
             LinkType::Normal | LinkType::Button => MessageDeleteReason::ContainsSpamLink,
             LinkType::StickerPack => MessageDeleteReason::ContainsSpamSticker,
-            //LinkType::ExternalReply => todo!(),
+            LinkType::ExternalReply => MessageDeleteReason::ContainsSpamExternalReply,
         }
     }
 }

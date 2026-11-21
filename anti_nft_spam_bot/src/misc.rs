@@ -1,6 +1,6 @@
 use teloxide::{
     prelude::Requester,
-    types::{Chat, InlineKeyboardButton, Message, MessageEntityRef, User},
+    types::{Chat, InlineKeyboardButton, Message, MessageEntityRef, MessageKind, User},
     Bot, RequestError,
 };
 use url::Url;
@@ -245,8 +245,29 @@ pub fn iterate_over_all_links(
                                 n
                             ))
                         })
-                        .map(|x| (x, LinkType::StickerPack))
-                        .into_iter(),
+                        .map(|x| (x, LinkType::StickerPack)),
+                )
+                .chain(
+                    // Grab the external reply...
+                    if let MessageKind::Common(common) = &$message.kind {
+                        Some(common) // Filter to common message kind.
+                    } else {
+                        None
+                    }
+                    // Filter to external reply within common message kind within message.
+                    .and_then(|x| x.external_reply.as_ref())
+                    // Filter to chat with username and message id within that external reply within
+                    // common message kind within message.
+                    .and_then(|x| x.chat.as_ref().and_then(|c| c.username()).zip(x.message_id))
+                    // Filter to valid URL from that chat with username and message id within that
+                    // external reply within common message kind within message.
+                    .and_then(|(username, id)| {
+                        SanitizedUrl::from_str_with_original(&format!(
+                            "https://t.me/{}/{}",
+                            username, id.0
+                        ))
+                    })
+                    .map(|x| (x, LinkType::ExternalReply)),
                 )
         };
     }
