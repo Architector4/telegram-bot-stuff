@@ -5,7 +5,7 @@ use teloxide::{
 };
 use url::Url;
 
-use crate::{sanitized_url::SanitizedUrl, CONTROL_CHAT_ID};
+use crate::{sanitized_url::SanitizedUrl, types::LinkType, CONTROL_CHAT_ID};
 
 /// Try to parse a string as a [`Url`] in a way that telegram parses it,
 /// with allowing an implicit `https://` prefix, or as a username.
@@ -213,7 +213,7 @@ pub async fn is_sender_admin_with_cache(
 /// above of that message too.
 pub fn iterate_over_all_links(
     message: &Message,
-) -> impl Iterator<Item = (SanitizedUrl, Url)> + Send + Sync + '_ {
+) -> impl Iterator<Item = ((SanitizedUrl, Url), LinkType)> + Send + Sync + '_ {
     macro_rules! the_unholy_links_iterator {
         ($message: expr) => {
             $message
@@ -222,6 +222,7 @@ pub fn iterate_over_all_links(
                 .unwrap_or_default()
                 .into_iter()
                 .filter_map(|x| get_entity_url(&x))
+                .map(|x| (x, LinkType::Normal))
                 .chain(
                     // Grab the inline keyboard URLs...
                     message
@@ -230,7 +231,8 @@ pub fn iterate_over_all_links(
                         .into_iter()
                         .flat_map(|x| x.iter())
                         .flat_map(|x| x.iter())
-                        .filter_map(get_button_url),
+                        .filter_map(get_button_url)
+                        .map(|x| (x, LinkType::Button)),
                 )
                 .chain(
                     // Grab the sticker pack...
@@ -243,6 +245,7 @@ pub fn iterate_over_all_links(
                                 n
                             ))
                         })
+                        .map(|x| (x, LinkType::StickerPack))
                         .into_iter(),
                 )
         };

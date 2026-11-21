@@ -308,6 +308,29 @@ impl TryFrom<u8> for MessageDeleteReason {
     }
 }
 
+/// A type of link as returned by [`crate::misc::iterate_over_all_links`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkType {
+    /// A regular link within the message.
+    Normal,
+    /// A regular link within a button on a message.
+    Button,
+    /// A link derived from a sticker, linking to its pack.
+    StickerPack,
+    ///// A link derived from an external reply, linking to the message that was replied to.
+    //ExternalReply,
+}
+
+impl From<LinkType> for MessageDeleteReason {
+    fn from(value: LinkType) -> Self {
+        match value {
+            LinkType::Normal | LinkType::Button => MessageDeleteReason::ContainsSpamLink,
+            LinkType::StickerPack => MessageDeleteReason::ContainsSpamSticker,
+            //LinkType::ExternalReply => todo!(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]

@@ -208,7 +208,7 @@ async fn handle_message_new_or_edit_raw(
         // seen that are elegible for deletion.
         //
         // Therefore, tell the database about the links.
-        for (sanitized_url, _original_url) in iterate_over_all_links(message) {
+        for ((sanitized_url, _original_url), _link_type) in iterate_over_all_links(message) {
             // Only if this is *not* sent by a chat admin; we don't want to delete admin
             // messages.
             //
@@ -218,6 +218,7 @@ async fn handle_message_new_or_edit_raw(
                 break;
             }
 
+            // TODO: also send link type lol
             if let Err(e) = database
                 .link_sighted(message.chat.id, message.id, &sender_name, &sanitized_url)
                 .await
@@ -510,7 +511,7 @@ async fn handle_command_info(
 
     let mut response = String::with_capacity(64);
 
-    for (sanitized_url, _original_url) in iterate_over_all_links(message).chain(
+    for ((sanitized_url, _original_url), _link_type) in iterate_over_all_links(message).chain(
         message
             .reply_to_message()
             .into_iter()
@@ -599,7 +600,7 @@ async fn handle_command_mark(
     // True if this tried to write a link that was already written as is in the database.
     let mut had_links_unchanged = false;
 
-    for (mut sanitized_url, mut original_url) in iterate_over_all_links(message) {
+    for ((mut sanitized_url, mut original_url), _link_type) in iterate_over_all_links(message) {
         if command == "/mark_domain_spam" {
             original_url.set_fragment(None);
             original_url.set_query(None);
@@ -680,7 +681,7 @@ async fn handle_command_remove(
     // True if at least one link, as specified, was not found in the database.
     let mut had_links_not_found = false;
 
-    for (sanitized_url, _) in iterate_over_all_links(message) {
+    for ((sanitized_url, _), _link_tytpe) in iterate_over_all_links(message) {
         let past_info = remove_url_with_log(bot, database, sender_name_with_id, &sanitized_url)
             .await
             .expect("Database died!");
@@ -801,13 +802,13 @@ async fn handle_command_spam(
     // Additionally, for every link, it includes the message it's from, and which by_admin cache to
     // use (false for this message's, true for replied to message's).
     let the_big_iterator = iterate_over_all_links(message)
-        .map(|(s, u)| (s, u, message, false, &sender_name_with_id))
+        .map(|((s, u), _t)| (s, u, message, false, &sender_name_with_id))
         .chain(
             message
                 .reply_to_message()
                 .into_iter()
                 .flat_map(iterate_over_all_links)
-                .map(|(sanitized_url, original_url)| {
+                .map(|((sanitized_url, original_url), _link_type)| {
                     (
                         sanitized_url,
                         original_url,

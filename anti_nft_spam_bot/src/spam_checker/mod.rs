@@ -51,16 +51,9 @@ pub async fn check_links_in_message(
     message: &Message,
     database: &Database,
 ) -> Option<MessageDeleteReason> {
-    for (sanitized_url, original_url) in iterate_over_all_links(message) {
+    for ((sanitized_url, original_url), link_type) in iterate_over_all_links(message) {
         if is_url_spam(bot, database, &original_url, &sanitized_url).await {
-            // This feels hacky, but it works lol
-            if sanitized_url.host_str() == "t.me"
-                && sanitized_url.path().starts_with("/addstickers/")
-            {
-                return Some(MessageDeleteReason::ContainsSpamSticker);
-            } else {
-                return Some(MessageDeleteReason::ContainsSpamLink);
-            }
+            return Some(MessageDeleteReason::from(link_type));
         }
     }
 
