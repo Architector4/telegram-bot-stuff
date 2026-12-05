@@ -16,7 +16,6 @@ magick_rust = "2.0.0"
 # Use "vendored" feature to work around that lmao
 native-tls = { version = "0.2.12", features = ["vendored"] }
 rand = "0.10.0"
-rayon = "1.10.0"
 regex = "1.10.5"
 reqwest = { version = "0.12.22", features = ["multipart", "socks"] }
 serde = "1.0.197"
